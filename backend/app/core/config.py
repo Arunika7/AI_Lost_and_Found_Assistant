@@ -1,6 +1,8 @@
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AI Lost & Found Assistant"
     API_V1_STR: str = "/api/v1"
@@ -9,11 +11,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
 
     # Database
-    DATABASE_URL: str = "sqlite:///./sql_app.db"
+    DATABASE_URL: str = f"sqlite:///{os.path.join(BASE_DIR, 'sql_app.db')}"
 
     # Storage paths
-    UPLOAD_DIR: str = "./uploads"
-    FAISS_INDEX_DIR: str = "./faiss_index"
+    UPLOAD_DIR: str = os.path.join(BASE_DIR, "uploads")
+    FAISS_INDEX_DIR: str = os.path.join(BASE_DIR, "faiss_index")
 
     # SMTP Mailer Settings
     SMTP_HOST: str = "smtp.gmail.com"

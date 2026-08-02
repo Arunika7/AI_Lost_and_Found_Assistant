@@ -15,7 +15,7 @@ def process_item_and_find_matches(db: Session, new_item: Item) -> list[Match]:
     3. Performs vector similarity search against items of opposite type.
     4. Calculates weighted confidence score:
        Confidence = (text_sim * 0.45) + (image_sim * 0.55) if image present, else text_sim.
-    5. If confidence >= CONFIDENCE_THRESHOLD, records match and sends email alert.
+    5. If confidence >= 0.40, records match and sends email alert.
     """
     # 1. Generate text embedding
     text_emb = generate_text_embedding(
@@ -43,12 +43,30 @@ def process_item_and_find_matches(db: Session, new_item: Item) -> list[Match]:
                 embedding=image_emb
             )
 
-    # 3. Search for text similarities against opposite items
+    # 3. Search for text similarities against opposite items via FAISS
     text_results = faiss_manager.search_similar_text(
         item_type=new_item.item_type.value,
         query_embedding=text_emb,
-        top_k=10
+        top_k=20
     )
+
+    # Fallback to direct DB query if FAISS index is empty or top results missing
+    opposite_type = ItemType.FOUND if new_item.item_type == ItemType.LOST else ItemType.LOST
+    opposite_items = db.query(Item).filter(Item.item_type == opposite_type, Item.id != new_item.id).all()
+
+    target_scores = {item_id: score for item_id, score in text_results}
+
+    # Ensure all opposite items are evaluated for text similarity
+    for target in opposite_items:
+        if target.id not in target_scores:
+            t_emb = generate_text_embedding(
+                title=target.title,
+                category=target.category,
+                description=target.description,
+                location=target.location
+            )
+            sim = float(np.dot(text_emb, t_emb))
+            target_scores[target.id] = sim
 
     # Search for image similarities if image exists
     image_results_dict = {}
@@ -56,16 +74,15 @@ def process_item_and_find_matches(db: Session, new_item: Item) -> list[Match]:
         img_res = faiss_manager.search_similar_image(
             item_type=new_item.item_type.value,
             query_embedding=image_emb,
-            top_k=10
+            top_k=20
         )
         image_results_dict = {item_id: score for item_id, score in img_res}
 
     created_matches = []
 
-    for target_item_id, text_sim in text_results:
-        # Ignore if target item belongs to same user or isn't OPEN
+    for target_item_id, text_sim in target_scores.items():
         target_item = db.query(Item).filter(Item.id == target_item_id).first()
-        if not target_item or target_item.user_id == new_item.user_id:
+        if not target_item or target_item.id == new_item.id:
             continue
 
         image_sim = image_results_dict.get(target_item_id, 0.0)
@@ -81,8 +98,8 @@ def process_item_and_find_matches(db: Session, new_item: Item) -> list[Match]:
         text_sim = float(np.clip(text_sim, 0.0, 1.0))
         image_sim = float(np.clip(image_sim, 0.0, 1.0))
 
-        # Check threshold
-        if confidence >= settings.CONFIDENCE_THRESHOLD:
+        # Check threshold (0.40 threshold for high sensitivity matching)
+        if confidence >= 0.40:
             # Determine which is lost and which is found
             if new_item.item_type == ItemType.LOST:
                 lost_item = new_item
@@ -111,11 +128,31 @@ def process_item_and_find_matches(db: Session, new_item: Item) -> list[Match]:
                 db.refresh(new_match)
                 created_matches.append(new_match)
 
-                # 5. Trigger automated email notification to lost item owner
+                # 5. Trigger automated email notification & in-app notifications
                 owner = lost_item.owner
                 founder = found_item.owner
                 founder_contact = f"{founder.full_name} ({founder.email}" + (f", {founder.phone}" if founder.phone else "") + ")"
                 
+                # Create In-App Notification for Lost Item Owner
+                from app.models.notification import Notification
+                notif_owner = Notification(
+                    user_id=owner.id,
+                    title="🎉 Potential Match Found!",
+                    message=f"AI detected a {round(confidence * 100)}% match for your lost item '{lost_item.title}' with found item '{found_item.title}'.",
+                    match_id=new_match.id
+                )
+                db.add(notif_owner)
+
+                # Create In-App Notification for Found Item Reporter
+                notif_founder = Notification(
+                    user_id=founder.id,
+                    title="🔍 Item Match Identified!",
+                    message=f"Your found item report '{found_item.title}' matches lost item '{lost_item.title}' ({round(confidence * 100)}% confidence).",
+                    match_id=new_match.id
+                )
+                db.add(notif_founder)
+                db.commit()
+
                 send_match_notification_email(
                     to_email=owner.email,
                     owner_name=owner.full_name,

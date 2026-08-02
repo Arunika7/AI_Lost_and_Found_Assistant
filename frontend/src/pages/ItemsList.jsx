@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import API from '../services/api';
 import { Search, MapPin, Calendar, Tag, Filter, Sparkles, Image as ImageIcon } from 'lucide-react';
+import ImageModal from '../components/ImageModal';
 
 export default function ItemsList() {
   const [searchParams] = useSearchParams();
@@ -12,6 +13,7 @@ export default function ItemsList() {
   const [itemType, setItemType] = useState(defaultType);
   const [category, setCategory] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedImage, setSelectedImage] = useState(null);
 
   useEffect(() => {
     fetchItems();
@@ -45,21 +47,21 @@ export default function ItemsList() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-3">
+          <h1 className="text-3xl font-extrabold text-textMain tracking-tight flex items-center gap-3">
             <span>Browse Reported Items</span>
-            <span className="text-xs px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-semibold">
+            <span className="text-xs px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-semibold">
               {items.length} Active
             </span>
           </h1>
-          <p className="text-slate-400 text-sm mt-1">Explore all reported lost and found objects</p>
+          <p className="text-textMuted text-sm mt-1">Explore all reported lost and found objects</p>
         </div>
 
         {/* Filter Pill Tabs */}
-        <div className="flex items-center gap-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800 self-start">
+        <div className="flex items-center gap-2 bg-bgCardSolid/80 p-1 rounded-xl border border-borderMain self-start">
           <button
             onClick={() => setItemType('')}
             className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              itemType === '' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+              itemType === '' ? 'bg-indigo-600 text-white shadow-md' : 'text-textMuted hover:text-textMain'
             }`}
           >
             All
@@ -67,7 +69,7 @@ export default function ItemsList() {
           <button
             onClick={() => setItemType('LOST')}
             className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              itemType === 'LOST' ? 'bg-red-500 text-white shadow-md' : 'text-slate-400 hover:text-white'
+              itemType === 'LOST' ? 'bg-red-500 text-white shadow-md' : 'text-textMuted hover:text-textMain'
             }`}
           >
             Lost
@@ -75,7 +77,7 @@ export default function ItemsList() {
           <button
             onClick={() => setItemType('FOUND')}
             className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              itemType === 'FOUND' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-400 hover:text-white'
+              itemType === 'FOUND' ? 'bg-emerald-500 text-white shadow-md' : 'text-textMuted hover:text-textMain'
             }`}
           >
             Found
@@ -84,16 +86,16 @@ export default function ItemsList() {
       </div>
 
       {/* Search & Category Filter Controls */}
-      <div className="glass-card p-4 rounded-2xl border border-slate-800 flex flex-col md:flex-row gap-4">
+      <div className="glass-card p-4 rounded-2xl border border-borderMain flex flex-col md:flex-row gap-4">
         <form onSubmit={handleSearchSubmit} className="flex-1 flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-500" />
+            <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-textMuted" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by keywords, title, or description..."
-              className="w-full bg-slate-900/90 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-100 text-xs rounded-xl py-2.5 pl-10 pr-4 outline-none"
+              className="w-full bg-inputBg border border-borderMain focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-textMain placeholder-textMuted text-xs rounded-xl py-2.5 pl-10 pr-4 outline-none"
             />
           </div>
           <button
@@ -107,7 +109,7 @@ export default function ItemsList() {
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="bg-slate-900/90 border border-slate-800 focus:border-indigo-500 text-slate-300 text-xs rounded-xl py-2.5 px-4 outline-none md:w-56"
+          className="bg-inputBg border border-borderMain focus:border-indigo-500 text-textMain text-xs rounded-xl py-2.5 px-4 outline-none md:w-56"
         >
           <option value="">All Categories</option>
           <option value="Electronics">Electronics</option>
@@ -124,16 +126,16 @@ export default function ItemsList() {
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="glass-card h-80 rounded-2xl animate-pulse bg-slate-900/50"></div>
+            <div key={n} className="glass-card h-80 rounded-2xl animate-pulse bg-bgCard/50"></div>
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="glass-card p-12 rounded-2xl text-center space-y-4 border border-slate-800">
-          <div className="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto text-slate-500">
+        <div className="glass-card p-12 rounded-2xl text-center space-y-4 border border-borderMain">
+          <div className="w-12 h-12 rounded-2xl bg-bgCardSolid border border-borderMain flex items-center justify-center mx-auto text-textMuted">
             <Search className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-bold text-white">No items found</h3>
-          <p className="text-slate-400 text-sm max-w-sm mx-auto">
+          <h3 className="text-lg font-bold text-textMain">No items found</h3>
+          <p className="text-textMuted text-sm max-w-sm mx-auto">
             No matching lost or found items reported yet under this criteria.
           </p>
         </div>
@@ -142,10 +144,15 @@ export default function ItemsList() {
           {items.map((item) => (
             <div
               key={item.id}
-              className="glass-card rounded-2xl border border-slate-800/80 overflow-hidden hover:border-slate-700 transition-all flex flex-col group"
+              className="glass-card rounded-2xl border border-borderMain overflow-hidden hover:border-indigo-500/40 dark:hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/5 transition-all flex flex-col group"
             >
               {/* Image Preview */}
-              <div className="h-48 bg-slate-950 relative overflow-hidden flex items-center justify-center">
+              <div 
+                onClick={() => item.image_url && setSelectedImage({ url: item.image_url, title: item.title })}
+                className={`h-48 bg-bgCardSolid border-b border-borderMain relative overflow-hidden flex items-center justify-center ${
+                  item.image_url ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''
+                }`}
+              >
                 {item.image_url ? (
                   <img
                     src={item.image_url}
@@ -153,7 +160,7 @@ export default function ItemsList() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
-                  <div className="flex flex-col items-center text-slate-600 space-y-1">
+                  <div className="flex flex-col items-center text-textMuted space-y-1">
                     <ImageIcon className="w-8 h-8" />
                     <span className="text-xs">No image provided</span>
                   </div>
@@ -172,7 +179,7 @@ export default function ItemsList() {
                   </span>
                 </div>
 
-                <div className="absolute top-3 right-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-full text-[10px] text-slate-300 font-medium border border-slate-700">
+                <div className="absolute top-3 right-3 bg-bgCardSolid/80 backdrop-blur-md px-2.5 py-1 rounded-full text-[10px] text-textMain font-medium border border-borderMain">
                   {item.category}
                 </div>
               </div>
@@ -180,21 +187,21 @@ export default function ItemsList() {
               {/* Content */}
               <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                 <div className="space-y-2">
-                  <h3 className="font-bold text-lg text-white group-hover:text-indigo-400 transition-colors line-clamp-1">
+                  <h3 className="font-bold text-lg text-textMain group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">
                     {item.title}
                   </h3>
-                  <p className="text-slate-400 text-xs line-clamp-2 leading-relaxed">
+                  <p className="text-textMuted text-xs line-clamp-2 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-800/80 text-xs text-slate-400 space-y-1.5">
+                <div className="pt-3 border-t border-borderMain text-xs text-textMuted space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <span className="truncate">{item.location}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <span>{item.date_lost_found}</span>
                   </div>
                 </div>
@@ -203,6 +210,15 @@ export default function ItemsList() {
             </div>
           ))}
         </div>
+      )}
+
+      {/* Image Lightbox Modal */}
+      {selectedImage && (
+        <ImageModal
+          imageUrl={selectedImage.url}
+          title={selectedImage.title}
+          onClose={() => setSelectedImage(null)}
+        />
       )}
 
     </div>

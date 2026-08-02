@@ -1,5 +1,7 @@
 from app.models.user import User
-from app.models.item import Item, ItemType, ItemStatus
-from app.models.match import Match, MatchStatus
+from app.models.item import Item
+from app.models.match import Match
+from app.models.notification import Notification
+from app.models.chat_message import ChatMessage
 
-__all__ = ["User", "Item", "ItemType", "ItemStatus", "Match", "MatchStatus"]
+__all__ = ["User", "Item", "Match", "Notification", "ChatMessage"]

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Lock, Mail, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
 
@@ -10,6 +10,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isRegistered = searchParams.get('registered') === 'true';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,21 +30,28 @@ export default function Login() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12">
-      <div className="glass-card max-w-md w-full p-8 rounded-2xl shadow-2xl space-y-6 relative overflow-hidden border border-slate-800">
+      <div className="glass-card max-w-md w-full p-8 rounded-2xl shadow-2xl space-y-6 relative overflow-hidden border border-borderMain">
         
         {/* Glow accent */}
         <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none"></div>
 
-        <div className="text-center space-y-2">
-          <div className="inline-flex p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-1">
+        <div className="flex flex-col items-center text-center mb-8">
+          <div className="inline-flex p-3 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 mb-1">
             <Sparkles className="w-6 h-6" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">Welcome Back</h2>
-          <p className="text-slate-400 text-sm">Sign in to report or track lost items</p>
+          <h2 className="text-2xl font-bold tracking-tight text-textMain">Welcome Back</h2>
+          <p className="text-textMuted text-sm">Sign in to report or track lost items</p>
         </div>
 
+        {isRegistered && !error && (
+          <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 text-emerald-600 dark:text-emerald-400 text-sm flex items-center gap-2">
+            <Sparkles className="w-4 h-4 shrink-0 text-emerald-650 dark:text-emerald-400 animate-pulse" />
+            <span>Account created successfully! Please sign in to continue.</span>
+          </div>
+        )}
+
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm flex items-center gap-2">
+          <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-600 dark:text-red-400 text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -50,35 +59,35 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-semibold text-textMuted uppercase tracking-wider mb-2">
               Email Address
             </label>
             <div className="relative">
-              <Mail className="w-5 h-5 absolute left-3 top-3 text-slate-500" />
+              <Mail className="w-5 h-5 absolute left-3 top-3 text-textMuted" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-slate-900/80 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-100 placeholder-slate-500 rounded-xl py-2.5 pl-10 pr-4 text-sm transition-all outline-none"
+                className="w-full bg-inputBg border border-borderMain focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-textMain placeholder-textMuted rounded-xl py-2.5 pl-10 pr-4 text-sm transition-all outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-semibold text-textMuted uppercase tracking-wider mb-2">
               Password
             </label>
             <div className="relative">
-              <Lock className="w-5 h-5 absolute left-3 top-3 text-slate-500" />
+              <Lock className="w-5 h-5 absolute left-3 top-3 text-textMuted" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-slate-900/80 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-slate-100 placeholder-slate-500 rounded-xl py-2.5 pl-10 pr-4 text-sm transition-all outline-none"
+                className="w-full bg-inputBg border border-borderMain focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-textMain placeholder-textMuted rounded-xl py-2.5 pl-10 pr-4 text-sm transition-all outline-none"
               />
             </div>
           </div>
@@ -99,9 +108,9 @@ export default function Login() {
           </button>
         </form>
 
-        <div className="text-center text-xs text-slate-400 pt-2 border-t border-slate-800/80">
+        <div className="text-center text-xs text-textMuted pt-2 border-t border-borderMain">
           Don't have an account?{' '}
-          <Link to="/register" className="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">
+          <Link to="/register" className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold transition-colors">
             Create account
           </Link>
         </div>

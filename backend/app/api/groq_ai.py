@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -8,7 +8,8 @@ from app.models.match import Match
 from app.services.groq_service import (
     enrich_description_with_groq,
     generate_verification_questions_with_groq,
-    chat_with_groq_ai_assistant
+    chat_with_groq_ai_assistant,
+    analyze_image_with_groq_vision
 )
 
 router = APIRouter(prefix="/ai", tags=["Groq AI"])
@@ -62,3 +63,24 @@ def get_match_verification_questions(match_id: int, db: Session = Depends(get_db
         "confidence_score": match.confidence_score,
         "verification_questions": questions
     }
+
+@router.post("/analyze-image")
+def analyze_uploaded_image(
+    image: UploadFile = File(...)
+):
+    """
+    Analyzes an uploaded image file using Groq Llama-3.2-11b-vision 
+    to automatically suggest title, category, and visual descriptions.
+    """
+    try:
+        # Read the file bytes
+        image_bytes = image.file.read()
+        
+        # Invoke LLM Vision analyzer
+        result = analyze_image_with_groq_vision(image_bytes, filename=image.filename)
+        return result
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to process image: {e}"
+        )

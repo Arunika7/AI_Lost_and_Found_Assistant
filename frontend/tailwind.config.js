@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -22,7 +23,15 @@ export default {
         found: {
           500: '#10b981',
           600: '#059669',
-        }
+        },
+        bgMain: 'var(--bg-main)',
+        bgCard: 'var(--bg-card)',
+        bgCardSolid: 'var(--bg-card-solid)',
+        bgNav: 'var(--bg-nav)',
+        textMain: 'var(--text-main)',
+        textMuted: 'var(--text-muted)',
+        borderMain: 'var(--border-main)',
+        inputBg: 'var(--input-bg)',
       },
       fontFamily: {
         sans: ['Inter', 'sans-serif'],

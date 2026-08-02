@@ -4,8 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.database import engine, Base
-from app.models import User, Item, Match
-from app.api import auth, items, matches, dashboard, groq_ai
+from app.models import User, Item, Match, Notification
+from app.api import auth, items, matches, dashboard, groq_ai, notifications
 
 # Create SQLite database tables automatically
 Base.metadata.create_all(bind=engine)
@@ -35,6 +35,7 @@ app.include_router(items.router, prefix=settings.API_V1_STR)
 app.include_router(matches.router, prefix=settings.API_V1_STR)
 app.include_router(dashboard.router, prefix=settings.API_V1_STR)
 app.include_router(groq_ai.router, prefix=settings.API_V1_STR)
+app.include_router(notifications.router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def read_root():

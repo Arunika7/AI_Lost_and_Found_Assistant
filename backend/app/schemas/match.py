@@ -14,6 +14,7 @@ class MatchResponse(BaseModel):
     created_at: datetime.datetime
     lost_item: ItemResponse
     found_item: ItemResponse
+    is_verified: bool
 
     class Config:
         from_attributes = True

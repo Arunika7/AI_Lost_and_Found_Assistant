@@ -105,3 +105,70 @@ def resolve_item(
     db.commit()
     db.refresh(item)
     return item
+
+@router.put("/{item_id}", response_model=ItemResponse)
+def update_item(
+    item_id: int,
+    title: Optional[str] = Form(None),
+    description: Optional[str] = Form(None),
+    category: Optional[str] = Form(None),
+    location: Optional[str] = Form(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Edits an item report request.
+    STRICT PERMISSION: Only the owner who created the item request is authorized to edit it.
+    """
+    item = db.query(Item).filter(Item.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+        
+    if item.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Permission Denied: Only the creator of this report request can edit it."
+        )
+
+    if title: item.title = title
+    if description: item.description = description
+    if category: item.category = category
+    if location: item.location = location
+
+    db.commit()
+    db.refresh(item)
+
+    # Recalculate AI embeddings and matches for updated details
+    process_item_and_find_matches(db, item)
+
+    return item
+
+@router.delete("/{item_id}")
+def delete_item(
+    item_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Deletes an item report request.
+    STRICT PERMISSION: Only the owner who created the item request is authorized to delete it.
+    """
+    item = db.query(Item).filter(Item.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
+        
+    if item.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Permission Denied: Only the creator of this report request can delete it."
+        )
+
+    # Delete related match records
+    from app.models.match import Match
+    db.query(Match).filter(
+        (Match.lost_item_id == item.id) | (Match.found_item_id == item.id)
+    ).delete(synchronize_session=False)
+
+    db.delete(item)
+    db.commit()
+    return {"status": "success", "message": "Item report request deleted successfully."}
